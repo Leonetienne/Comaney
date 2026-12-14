@@ -45,6 +45,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "comaney.middleware.AppErrorHeaderMiddleware",
     "comaney.middleware.SystemMisconfiguredMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
@@ -56,6 +57,16 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+
+# the E-<hex> line matches the X-App-Error-Id header of the failed response
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"stderr": {"class": "logging.StreamHandler"}},
+    "loggers": {
+        "comaney.errors": {"handlers": ["stderr"], "level": "ERROR", "propagate": False},
+    },
+}
 
 ROOT_URLCONF = "comaney.urls"
 

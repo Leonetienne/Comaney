@@ -143,6 +143,17 @@ server {
 
 Because `ALLOWED_HOSTS` no longer falls back to a wildcard in production, you **must** set it to your real domain(s) or the app will reject every request.
 
+### Error headers in the access log
+
+Every response with status 400 or higher carries `X-App-Error` with a short error text. After a crash it also carries `X-App-Error-Id` (`E-<hex>`), and the app's log has a line with the same id and the full error. To see both in nginx's access log:
+
+```nginx
+log_format comaney '$remote_addr - $remote_user [$time_local] "$request" '
+                   '$status $body_bytes_sent "$http_referer" "$http_user_agent" '
+                   '"$upstream_http_x_app_error" "$upstream_http_x_app_error_id"';
+access_log /var/log/nginx/comaney.access.log comaney;
+```
+
 ## The /data volume
 
 Comaney stores every uploaded file under `/app/data` inside the container. This path is fixed by the image; you only choose where it lives on the host (e.g. `/srv/comaney/data:/app/data`). **It must be a persistent mount**: without it, the app will refuse to start.

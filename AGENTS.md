@@ -203,6 +203,9 @@ When adding any new feature: if it sends email, modifies another user's data, or
 | `APP_VERSION` | shown in footer |
 | `GUNICORN_WORKERS` | default 1 |
 
+## Error headers (logbunny)
+`comaney.middleware.AppErrorHeaderMiddleware` (outermost) sets `X-App-Error` on every status >= 400: the JSON `error` message, else the reason phrase, sanitized by `comaney/app_error.py`; a view may set the header itself and it is kept. An uncaught exception gets `X-App-Error-Id` `E-<hex>`, logged with traceback to the `comaney.errors` logger (stderr) via `got_request_exception`. Requirement `req~operations.app-error-headers~1`.
+
 ## Transport / TLS
 This app is ALWAYS deployed behind a reverse proxy that terminates TLS and forwards
 plain HTTP to Gunicorn. The app itself expects HTTP and does NOT enforce HTTPS in any

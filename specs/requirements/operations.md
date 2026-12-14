@@ -45,6 +45,16 @@ Covers:
 
 Tags: Operations
 
+### Error headers for log analysis
+`req~operations.app-error-headers~1`
+
+When the system answers with status 400 or higher, it shall set the response header `X-App-Error` to a short, single-line error text: the response's own JSON `error` message if it has one, otherwise the HTTP reason phrase. When an unhandled exception caused the response, the system shall also set `X-App-Error-Id` to an id `E-<hex>` that also appears in the exception's log line.
+
+Covers:
+- `feat~operations~1`
+
+Tags: Operations
+
 ### Migrations on start
 `req~operations.migrate~1`
 
