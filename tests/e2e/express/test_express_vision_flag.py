@@ -5,6 +5,8 @@ AI Express image input follows the active provider's supports_vision():
 - no vision: upload zone and paste handling absent, no photo wording, a
   direct POST with an image gets "The configured AI cannot read images."
   and makes no AI call (trial spend unchanged)
+- vision: an unreadable image gives a form error and keeps the description,
+  and an image the browser cannot display is previewed by its file name
 
 Each test asserts the branch of the provider the stack runs, asked via run_cmd.
 Run with: pytest -v tests/e2e/express/test_express_vision_flag.py | tee logfile.log
@@ -54,13 +56,13 @@ def _session(driver):
     return s
 
 
-def _post_with_image(s):
+def _post_with_image(s, image=("receipt.png", PNG_BYTES, "image/png")):
     page = s.get(_url(EXPRESS), timeout=10).text
     csrf = re.search(r'name="csrfmiddlewaretoken" value="([^"]+)"', page).group(1)
     return s.post(
         _url(EXPRESS),
         data={"csrfmiddlewaretoken": csrf, "action": "parse", "description": "Coffee 3 EUR"},
-        files={"image_file": ("receipt.png", PNG_BYTES, "image/png")},
+        files={"image_file": image},
         headers={"Referer": BASE_URL + EXPRESS}, timeout=AI_TIMEOUT,
     )
 
@@ -125,3 +127,28 @@ class TestVisionFlag:
             assert _spent(ctx["email"]) == before
         finally:
             set_ai_user_config(ctx["email"], original)
+
+    def test_unreadable_image(self, driver, w, ctx, vision):
+        if not vision:
+            return
+        r = _post_with_image(_session(driver), ("broken.heic", b"not an image", "image/heic"))
+        assert r.status_code == 200
+        assert "This image cannot be read." in r.text
+        assert "Coffee 3 EUR</textarea>" in r.text
+
+    def test_preview_falls_back_to_file_name(self, driver, w, ctx, vision):
+        if not vision:
+            return
+        driver.get(_url(EXPRESS))
+        pause(1)
+        driver.execute_script(
+            "const dt = new DataTransfer();"
+            "dt.items.add(new File(['x'], 'shot.heic', {type: 'image/heic'}));"
+            "document.dispatchEvent(new ClipboardEvent('paste', {clipboardData: dt}));"
+        )
+        pause(1)
+        try:
+            assert driver.find_element(By.ID, "preview-filename").text == "shot.heic"
+            assert not driver.find_element(By.ID, "preview-img").is_displayed()
+        finally:
+            driver.execute_script("try { sessionStorage.removeItem('express_creation_img'); } catch (_) {}")

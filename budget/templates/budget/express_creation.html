@@ -85,10 +85,14 @@ window.BUDDY_EXPENSE_CONFIG = {
             <div class="image-zone-placeholder" id="image-placeholder">
                 <span class="icon">📎</span>
                 <span><strong>Drop image, paste (⌘V / Ctrl+V), or tap to choose</strong></span>
-                <small>Receipt photo · order screenshot · invoice · JPEG, PNG, WebP, GIF</small>
+                <small>Receipt photo · order screenshot · invoice · JPEG, PNG, WebP, GIF, HEIC</small>
             </div>
             <div class="image-preview-wrap" id="image-preview-wrap">
                 <img id="preview-img" src="" alt="Attached image">
+                <div class="image-zone-placeholder" id="preview-fallback" style="display:none">
+                    <span class="icon">📎</span>
+                    <strong id="preview-filename"></strong>
+                </div>
                 <button type="button" class="image-remove" id="image-remove">✕ Remove</button>
             </div>
             <input type="file" id="img-file-input" name="image_file" accept="image/*" style="display:none">
@@ -312,10 +316,21 @@ const SESSION_KEY = 'express_creation_img';
     const placeholder = document.getElementById('image-placeholder');
     const previewWrap = document.getElementById('image-preview-wrap');
     const previewImg  = document.getElementById('preview-img');
+    const fallback    = document.getElementById('preview-fallback');
+    const filename    = document.getElementById('preview-filename');
     const removeBtn   = document.getElementById('image-remove');
     const fileInput   = document.getElementById('img-file-input');
 
-    function showPreview(dataUrl) {
+    function showImage(displayable) {
+        previewImg.style.display = displayable ? '' : 'none';
+        fallback.style.display   = displayable ? 'none' : '';
+    }
+    previewImg.addEventListener('load',  () => showImage(true));
+    // e.g. HEIC, which most browsers cannot display
+    previewImg.addEventListener('error', () => showImage(false));
+
+    function showPreview(dataUrl, name) {
+        filename.textContent = name;
         previewImg.src = dataUrl;
         placeholder.style.display = 'none';
         previewWrap.style.display = 'block';
@@ -337,7 +352,7 @@ const SESSION_KEY = 'express_creation_img';
         fileInput.files = dt.files;
         const reader = new FileReader();
         reader.onload = e => {
-            showPreview(e.target.result);
+            showPreview(e.target.result, file.name);
             try { sessionStorage.setItem(SESSION_KEY, e.target.result); } catch (_) {}
         };
         reader.readAsDataURL(file);
@@ -355,7 +370,7 @@ const SESSION_KEY = 'express_creation_img';
         let stored;
         try { stored = sessionStorage.getItem(SESSION_KEY); } catch (_) {}
         if (!stored) return;
-        showPreview(stored);
+        showPreview(stored, 'Attached image');
         try {
             const file = dataUrlToFile(stored, 'image');
             const dt = new DataTransfer();

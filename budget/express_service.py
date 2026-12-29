@@ -1,14 +1,13 @@
 """
-AI express expense creation: system-prompt assembly, image handling, and
-item validation.
+AI express expense creation: system-prompt assembly and item validation.
 
 The view layer lives in budget/views/express.py. The actual AI round trip
 (talking to the AI provider, JSON-response recovery, trial-budget billing, error
 classification) is not here -- it's budget.ai_service.AIService, the single
 shared entry point used by every AI feature in the app. This module only
-owns what's specific to express creation: building the system prompt text,
-preparing an uploaded receipt image, and sanitising the items the AI hands
-back before they're shown to the user.
+owns what's specific to express creation: building the system prompt text and
+sanitising the items the AI hands back before they're shown to the user.
+Uploaded receipt images are prepared in budget/express_image.py.
 """
 import json
 import logging
@@ -150,29 +149,6 @@ def build_express_system_prompt(catalog: str, blocks: list[str], custom_instruct
             f"{custom_instructions}"
         )
     return system_prompt
-
-
-_ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/gif", "image/webp"}
-_IMAGE_MAX_PX = 1600
-_IMAGE_QUALITY = 82
-
-
-def _prepare_image(image_file) -> tuple[str, str]:
-    """Downscale and JPEG-compress an uploaded image, return (base64, mime_type)."""
-    import base64 as _base64
-    import io
-    from PIL import Image
-
-    img = Image.open(image_file)
-    if img.mode not in ("RGB", "L"):
-        img = img.convert("RGB")
-    w, h = img.size
-    if max(w, h) > _IMAGE_MAX_PX:
-        scale = _IMAGE_MAX_PX / max(w, h)
-        img = img.resize((int(w * scale), int(h * scale)), Image.LANCZOS)
-    buf = io.BytesIO()
-    img.save(buf, format="JPEG", quality=_IMAGE_QUALITY, optimize=True)
-    return _base64.b64encode(buf.getvalue()).decode("utf-8"), "image/jpeg"
 
 
 def _build_catalog(feuser, projects_data: list, contacts: list) -> str:

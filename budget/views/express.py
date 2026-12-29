@@ -21,11 +21,11 @@ from ..ai_service import (
     VISION_UNSUPPORTED_MESSAGE,
 )
 from ..decorators import feuser_required
+from ..express_image import UnreadableImageError, prepare_image
 from ..express_service import (
     _build_catalog,
     _first_share_error,
     _parse_buddy_item,
-    _prepare_image,
     _select_smart_create_blocks,
     _validate_items,
     build_express_system_prompt,
@@ -94,8 +94,6 @@ def express_creation(request):
                 context["ai_error"] = "Please enter a description or attach an image."
                 context["ai_error_is_validation"] = True
             else:
-                if image_file:
-                    image_b64, image_type = _prepare_image(image_file)
                 # Reuse this same request's buddy-widget data (context["projects_data"]/
                 # ["contacts_data"]) for the catalog, so the AI's idx values always
                 # line up with the widget's own member/buddy arrays -- see _build_catalog.
@@ -107,6 +105,8 @@ def express_creation(request):
 
                 service = None
                 try:
+                    if image_file:
+                        image_b64, image_type = prepare_image(image_file)
                     service = AIService(feuser)
                     raw_items = service.prompt_express_expense_gen(
                         system_prompt, description_with_date,
@@ -120,6 +120,9 @@ def express_creation(request):
                     if items:
                         context["preview_items"] = items
                         context["preview_json"] = json.dumps(items)
+                except UnreadableImageError as exc:
+                    context["ai_error"] = str(exc)
+                    context["ai_error_is_validation"] = True
                 except AIRefusalError as exc:
                     context["ai_error"] = str(exc)
                     context["ai_raw_output"] = exc.raw

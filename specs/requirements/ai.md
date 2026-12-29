@@ -281,9 +281,25 @@ Covers:
 - `feat~ai~1`
 
 ### Image preprocessing
-`req~ai.vision.preprocess~1`
+`req~ai.vision.preprocess~2`
 
-The system shall accept JPEG, PNG, GIF and WebP uploads for AI Express, downscale them to at most 1600 px on the longer side and re-encode them as JPEG before sending.
+The system shall accept JPEG, PNG, GIF, WebP and HEIC uploads for AI Express, downscale them to at most 1600 px on the longer side and re-encode them as JPEG before sending.
+
+Covers:
+- `feat~ai~1`
+
+### Unreadable images
+`req~ai.vision.unreadable~1`
+
+If an image uploaded to AI Express cannot be read, then the system shall name the accepted formats in an error message, keep the entered description and make no AI call.
+
+Covers:
+- `feat~ai~1`
+
+### Attached image preview
+`req~ai.vision.preview~1`
+
+When a feuser attaches an image to AI Express, the system shall show a preview of it, or its file name where the browser cannot display the format.
 
 Covers:
 - `feat~ai~1`
